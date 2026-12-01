@@ -18,6 +18,10 @@ pub struct Game {
     pub state: State,
     pub turn: Turn,
     pub phase: Phase,
+    /// Lets the picks of one run (containers bought, loaded, seized, bid, laid out, colors produced)
+    /// come in any order. Off by default: the fixed order gives every selection exactly one action
+    /// sequence, which is what the bots search over. A human picks in whatever order they like.
+    pub free_order: bool,
 }
 
 impl Game {
@@ -30,6 +34,7 @@ impl Game {
             state,
             turn: Turn::new(),
             phase: Phase::Main,
+            free_order: false,
         })
     }
 
@@ -124,7 +129,12 @@ impl Game {
                 }
             },
             Phase::Arrange(a) => {
-                actions.extend((usize::from(a.min_lot)..a.district.lot_count()).map(Action::Place));
+                let from = if self.free_order {
+                    0
+                } else {
+                    usize::from(a.min_lot)
+                };
+                actions.extend((from..a.district.lot_count()).map(Action::Place));
             }
             Phase::GameOver => {}
         }
@@ -163,7 +173,7 @@ impl Game {
                     || self.state.players[self.state.active_player].stock(district) > 0
             }
             (Phase::Arrange(a), Action::Place(lot)) => {
-                lot >= usize::from(a.min_lot) && lot < a.district.lot_count()
+                (self.free_order || lot >= usize::from(a.min_lot)) && lot < a.district.lot_count()
             }
             (_, Action::RequestLoan) => self.can_request_loan(),
             (_, Action::RepayLoan) => self.can_repay_loan(),

@@ -47,7 +47,7 @@ impl Game {
         let district = buying.district;
         let buyer = &self.state.players[self.state.active_player];
         lot < district.lot_count()
-            && Buying::order_key(lot, color) >= buying.next
+            && (self.free_order || Buying::order_key(lot, color) >= buying.next)
             && self.state.players[buying.seller].lots(district)[lot][color] > 0
             && district.lot_price(lot) <= buyer.cash
             && self.purchase_room(district) > buying.bought.total()

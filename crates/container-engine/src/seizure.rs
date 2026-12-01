@@ -83,6 +83,9 @@ impl Game {
         if lots.get(lot).is_none_or(|tally| tally[color] == 0) {
             return false;
         }
+        if self.free_order {
+            return true;
+        }
         let key = Seizing::order_key(lot, color);
         if key < seizing.next {
             return false;

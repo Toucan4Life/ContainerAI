@@ -151,3 +151,72 @@ fn winning_a_bank_auction_is_logged() {
     }
     assert!(wins > 0, "no bank auction was won in any game");
 }
+
+fn click(session: &mut Session, find: impl Fn(&Value) -> bool) {
+    let snap = session.snapshot();
+    let id = snap["legal"].as_array().unwrap().iter().find(|a| find(a)).expect("not offered")["id"]
+        .as_u64()
+        .unwrap();
+    session.act(id as usize).unwrap();
+}
+
+fn offered(session: &Session, kind: &str) -> Vec<(u64, u64)> {
+    session.snapshot()["legal"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|a| a["type"] == kind)
+        .map(|a| (a["lot"].as_u64().unwrap(), a["color"].as_u64().unwrap_or(0)))
+        .collect()
+}
+
+#[test]
+fn the_human_buys_and_lays_out_containers_in_any_order() {
+    let mut session = Session::new(&config(&["human", "simple", "simple"], 1)).unwrap();
+    while session.step().unwrap() {}
+    let seller = {
+        let game = session.game_mut();
+        let me = game.state.active_player;
+        let seller = (me + 1) % 3;
+        game.state.players[me].cash = 50;
+        game.state.players[me].harbor_lots = Default::default();
+        game.state.players[me].warehouses = 3;
+        let lots = &mut game.state.players[seller].factory_lots;
+        *lots = Default::default();
+        lots[0].0[0] = 1;
+        lots[1].0[1] = 1;
+        lots[2].0[2] = 1;
+        seller
+    };
+    click(&mut session, |a| a["type"] == "FactoryPurchase" && a["seller"] == seller);
+
+    // The rightmost container first must not end the purchase or lock the ones to its left.
+    click(&mut session, |a| a["type"] == "Buy" && a["lot"] == 2);
+    assert_eq!(session.snapshot()["phase"]["type"], "Buy");
+    assert_eq!(offered(&session, "Buy"), vec![(0, 0), (1, 1)]);
+    click(&mut session, |a| a["type"] == "Buy" && a["lot"] == 0);
+    assert_eq!(session.snapshot()["phase"]["bought"], serde_json::json!([1, 0, 1, 0, 0]));
+    assert_eq!(session.snapshot()["canStepBack"], true);
+    session.step_back().unwrap();
+    assert_eq!(session.snapshot()["phase"]["bought"], serde_json::json!([0, 0, 1, 0, 0]));
+    click(&mut session, |a| a["type"] == "Buy" && a["lot"] == 1);
+    click(&mut session, |a| a["type"] == "Buy" && a["lot"] == 0);
+    assert_eq!(session.snapshot()["phase"]["type"], "Arrange");
+
+    // Every harbor lot is offered for the first container, and the cheapest after a dear one.
+    assert_eq!(offered(&session, "Place").len(), 5);
+    click(&mut session, |a| a["type"] == "Place" && a["lot"] == 4);
+    assert_eq!(offered(&session, "Place").len(), 5);
+}
+
+#[test]
+fn only_the_human_picks_in_any_order() {
+    let mut session = Session::new(&config(&["simple", "human", "simple"], 1)).unwrap();
+    for _ in 0..50 {
+        let bot = session.current_is_bot();
+        assert_eq!(session.game_mut().free_order, !bot);
+        if !session.step().unwrap() {
+            break;
+        }
+    }
+}

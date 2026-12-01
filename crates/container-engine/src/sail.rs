@@ -72,7 +72,7 @@ impl Game {
 
     pub(crate) fn can_load_color(&self, loading: &Loading, color: Color) -> bool {
         let me = &self.state.players[self.state.active_player];
-        color.index() >= usize::from(loading.next_color)
+        (self.free_order || color.index() >= usize::from(loading.next_color))
             && me.holding[color] > 0
             && me.ship_room() > 0
     }

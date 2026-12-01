@@ -81,9 +81,9 @@ impl Game {
         let key = BankBidding::order_key(district, lot, color);
         let picked = bidding.picked.total();
         player.lots(district)[lot][color] > 0
-            && key >= bidding.next
+            && (self.free_order || key >= bidding.next)
             && picked < MAX_CONTAINER_BID
-            && picked + self.bid_stock_from(key) >= bidding.min
+            && picked + self.bid_stock_from(if self.free_order { 0 } else { key }) >= bidding.min
     }
 
     /// The active player's containers that are at or after this position in the picking order.

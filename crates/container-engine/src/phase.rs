@@ -87,7 +87,10 @@ impl ProduceChoice {
     }
 
     /// A color can be picked if enough candidates remain from it onwards to complete the choice.
-    pub fn can_pick(&self, color: Color) -> bool {
+    pub fn can_pick(&self, color: Color, free_order: bool) -> bool {
+        if free_order {
+            return self.candidates[color] > 0 && self.picked[color] == 0;
+        }
         let from = color.index();
         let remaining: u32 = self.candidates.0[from..]
             .iter()

@@ -43,12 +43,13 @@ impl Game {
             return !self.ends_game_after_taking(&choice.picked);
         }
         Color::ALL.into_iter().any(|color| {
-            choice.can_pick(color) && self.can_complete_without_ending(choice.after(color))
+            choice.can_pick(color, self.free_order)
+                && self.can_complete_without_ending(choice.after(color))
         })
     }
 
     pub(crate) fn can_produce_color(&self, choice: &ProduceChoice, color: Color) -> bool {
-        choice.can_pick(color)
+        choice.can_pick(color, self.free_order)
             && (!self.turn.bank_called || self.can_complete_without_ending(choice.after(color)))
     }
 

@@ -212,17 +212,26 @@ export default function ActionPanel({
   );
 }
 
+function StepBack({ snap, stepBack, label = "Undo last pick" }: { snap: Snapshot; stepBack: () => void; label?: string }) {
+  if (!snap.canStepBack) return null;
+  return (
+    <button className="undo-button" onClick={stepBack}>
+      <Undo2 size={14} /> {label}
+    </button>
+  );
+}
+
 function PhasePanel({ snap, act, stepBack }: Props & { stepBack: () => void }) {
   const phase = snap.phase;
   switch (phase.type) {
     case "Main":
       return <MainPanel snap={snap} act={act} />;
     case "Produce":
-      return <ProducePanel snap={snap} act={act} phase={phase} />;
+      return <ProducePanel snap={snap} act={act} phase={phase} stepBack={stepBack} />;
     case "Buy":
-      return <BuyPanel snap={snap} act={act} phase={phase} />;
+      return <BuyPanel snap={snap} act={act} phase={phase} stepBack={stepBack} />;
     case "Load":
-      return <LoadPanel snap={snap} act={act} />;
+      return <LoadPanel snap={snap} act={act} stepBack={stepBack} />;
     case "Arrange":
       return <ArrangePanel snap={snap} act={act} phase={phase} stepBack={stepBack} />;
     case "Bid":
@@ -230,11 +239,11 @@ function PhasePanel({ snap, act, stepBack }: Props & { stepBack: () => void }) {
     case "Decide":
       return <DecidePanel snap={snap} act={act} phase={phase} />;
     case "Seize":
-      return <SeizePanel snap={snap} phase={phase} />;
+      return <SeizePanel snap={snap} phase={phase} stepBack={stepBack} />;
     case "Distribute":
       return <DistributePanel snap={snap} act={act} phase={phase} />;
     case "BankBid":
-      return <BankBidPanel key={`${phase.kind}-${phase.lot}`} snap={snap} act={act} phase={phase} />;
+      return <BankBidPanel key={`${phase.kind}-${phase.lot}`} snap={snap} act={act} phase={phase} stepBack={stepBack} />;
     case "GameOver":
       return null;
   }
@@ -554,12 +563,9 @@ function MainPanel({ snap, act }: Props) {
   );
 }
 
-function ProducePanel({ snap, act, phase }: Props & { phase: Extract<Phase, { type: "Produce" }> }) {
+function ProducePanel({ snap, act, phase, stepBack }: Props & { stepBack: () => void; phase: Extract<Phase, { type: "Produce" }> }) {
   const options = of(snap, "ProduceColor");
   const picked = phase.picked.flatMap((n, color) => Array<number>(n).fill(color));
-  const waiting = phase.candidates
-    .map((n, color) => ({ n, color }))
-    .filter(({ n, color }) => n > 0 && !options.some((o) => o.color === color) && !phase.picked[color]);
   return (
     <Shell
       snap={snap}
@@ -583,22 +589,13 @@ function ProducePanel({ snap, act, phase }: Props & { phase: Extract<Phase, { ty
             onClick={() => act(a.id)}
           />
         ))}
-        {waiting.map(({ color }) => (
-          <ActButton
-            key={color}
-            disabled
-            icon={<Swatch color={color} size={18} />}
-            label={COLOR_LABELS[color]}
-            sub="Pick it after another color"
-            title="Colors are picked in order, so this one is offered once you have picked an earlier color."
-          />
-        ))}
       </div>
+      <StepBack snap={snap} stepBack={stepBack} />
     </Shell>
   );
 }
 
-function BuyPanel({ snap, act, phase }: Props & { phase: Extract<Phase, { type: "Buy" }> }) {
+function BuyPanel({ snap, act, phase, stepBack }: Props & { stepBack: () => void; phase: Extract<Phase, { type: "Buy" }> }) {
   const done = of(snap, "DoneBuying")[0];
   const seller = snap.seats[phase.seller].name;
   return (
@@ -617,11 +614,12 @@ function BuyPanel({ snap, act, phase }: Props & { phase: Extract<Phase, { type: 
           <ActButton primary label="Done buying" sub={`${total(phase.bought)} container${total(phase.bought) === 1 ? "" : "s"}`} onClick={() => act(done.id)} />
         )}
       </div>
+      <StepBack snap={snap} stepBack={stepBack} />
     </Shell>
   );
 }
 
-function LoadPanel({ snap, act }: Props) {
+function LoadPanel({ snap, act, stepBack }: Props & { stepBack: () => void }) {
   const done = of(snap, "DoneLoading")[0];
   const holding = snap.players[snap.viewer].holding;
   return (
@@ -638,6 +636,7 @@ function LoadPanel({ snap, act }: Props) {
         ))}
         {done && <ActButton primary label="Done loading" onClick={() => act(done.id)} />}
       </div>
+      <StepBack snap={snap} stepBack={stepBack} />
     </Shell>
   );
 }
@@ -672,7 +671,7 @@ function ArrangePanel({ snap, act, phase, stepBack }: Props & { stepBack: () => 
               title={
                 a
                   ? `${phase.district === "factory" ? "Factory" : "Harbor"} district, ${price} lot`
-                  : `A ${COLOR_LABELS[next].toLowerCase()} container must go in a lot at or above the one used by your previous ${COLOR_LABELS[next].toLowerCase()} container`
+                  : undefined
               }
               onClick={a ? () => act(a.id) : undefined}
             >
@@ -682,11 +681,7 @@ function ArrangePanel({ snap, act, phase, stepBack }: Props & { stepBack: () => 
           );
         })}
       </div>
-      {snap.canStepBack && (
-        <button className="undo-button" onClick={stepBack}>
-          <Undo2 size={14} /> Undo last placement
-        </button>
-      )}
+      <StepBack snap={snap} stepBack={stepBack} label="Undo last placement" />
     </Shell>
   );
 }
@@ -822,7 +817,7 @@ const PLACE_NAMES = {
   factory: "factory district",
 };
 
-function SeizePanel({ snap, phase }: { snap: Snapshot; phase: Extract<Phase, { type: "Seize" }> }) {
+function SeizePanel({ snap, phase, stepBack }: { snap: Snapshot; stepBack: () => void; phase: Extract<Phase, { type: "Seize" }> }) {
   const debtor = snap.seats[phase.debtor].name;
   return (
     <Shell
@@ -837,6 +832,7 @@ function SeizePanel({ snap, phase }: { snap: Snapshot; phase: Extract<Phase, { t
           <div className="container-stack"><Chips counts={phase.seized} empty={<span className="empty-lot">Nothing yet</span>} /></div>
         </div>
       </div>
+      <StepBack snap={snap} stepBack={stepBack} />
     </Shell>
   );
 }
@@ -864,7 +860,7 @@ function DistributePanel({ snap, act, phase }: Props & { phase: Extract<Phase, {
   );
 }
 
-function BankBidPanel({ snap, act, phase }: Props & { phase: Extract<Phase, { type: "BankBid" }> }) {
+function BankBidPanel({ snap, act, phase, stepBack }: Props & { stepBack: () => void; phase: Extract<Phase, { type: "BankBid" }> }) {
   const cash = of(snap, "BidCash");
   const max = cash.length ? Math.max(...cash.map((a) => a.amount)) : phase.min;
   const [amount, setAmount] = useState(phase.min);
@@ -912,6 +908,7 @@ function BankBidPanel({ snap, act, phase }: Props & { phase: Extract<Phase, { ty
           <ActButton disabled label="Place bid" sub={`Needs ${phase.min}`} />
         )}
       </div>
+      <StepBack snap={snap} stepBack={stepBack} />
     </Shell>
   );
 }

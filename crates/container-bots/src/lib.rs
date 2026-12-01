@@ -90,14 +90,14 @@ pub const OPPONENTS: [OpponentInfo; 16] = [
     OpponentInfo {
         id: solitaire::ID,
         name: "Solitaire",
-        description: "The bot of the solitaire variant: a fixed order of sail, produce, buy from a factory, buy from a harbor, reprice and build, with a d20 for every price and every purchase. When it has nothing else to do it rolls a d20 and calls the Bank on 11+ for the fullest container lot, and it outbids an opponent's cash bid on 16+. Rated 1200 on the Random, Simple and Merchant ladder; against the nets it is far weaker (about 270 ELO above Random, where Magnate is about 870).",
+        description: "The bot of the solitaire variant: a fixed order of sail, produce, buy from a factory, buy from a harbor, reprice and build, with a d20 for every price and every purchase. When it has nothing else to do it rolls a d20 and calls the Bank on 11+ for the fullest container lot, and it outbids an opponent's cash bid on 16+.",
         elo: 1200,
         net: None,
     },
     OpponentInfo {
         id: archetype::SHIPPER,
         name: "Shipper",
-        description: "Lives off deliveries: it buys the cheapest cargo it can find, sails whenever that pays and bids hard for the cargo of others, usually with one or two containers aboard. It builds factories and warehouses, borrows, and lists its harbor stock at $2. A hand-set script, not a net: it never starts or outbids a Bank auction, and it can go broke and then sit idle for the rest of the game. Rated 1860 on the ladder of the nets and 1470 on the Random, Simple and Merchant ladder; against the ladder's strongest nets it outscores one of them in 11 to 18% of the comparisons (an even share is 50%).",
+        description: "Lives off deliveries: it buys the cheapest cargo it can find, sails whenever that pays and bids hard for the cargo of others, usually with one or two containers aboard. It builds factories and warehouses, borrows, and lists its harbor stock at $2. A hand-set script, not a net: it never starts or outbids a Bank auction, and it can go broke and then sit idle for the rest of the game.",
         elo: 1860,
         net: None,
     },
@@ -111,7 +111,7 @@ pub const OPPONENTS: [OpponentInfo; 16] = [
     OpponentInfo {
         id: archetype::SHOWCASE,
         name: "Showcase",
-        description: "Keeps a harbor stocked with many colors and resells what it buys from factories. It builds mostly warehouses, lists its stock at $2 in the factory and $3 in the harbor, and takes no loans. A hand-set script, not a net: it never starts or outbids a Bank auction. Rated 1911 on the ladder of the nets and 1451 on the Random, Simple and Merchant ladder; against the ladder's strongest nets it outscores one of them in 17 to 23% of the comparisons (an even share is 50%).",
+        description: "Keeps a harbor stocked with many colors and resells what it buys from factories. It builds mostly warehouses, lists its stock at $2 in the factory and $3 in the harbor, and takes no loans. A hand-set script, not a net: it never starts or outbids a Bank auction.",
         elo: 1911,
         net: None,
     },
@@ -125,7 +125,7 @@ pub const OPPONENTS: [OpponentInfo; 16] = [
     OpponentInfo {
         id: archetype::PRODUCER,
         name: "Producer",
-        description: "Produces more than anyone else and sells it cheap, at $1 from its factories. It builds factories and warehouses, borrows, and ships only part of its stock. A hand-set script, not a net: it never starts or outbids a Bank auction, and it can go broke and then sit idle for the rest of the game. Rated 2033 on the ladder of the nets and 1509 on the Random, Simple and Merchant ladder; against the ladder's strongest nets it outscores one of them in 26 to 38% of the comparisons (an even share is 50%).",
+        description: "Produces more than anyone else and sells it cheap, at $1 from its factories. It builds factories and warehouses, borrows, and ships only part of its stock. A hand-set script, not a net: it never starts or outbids a Bank auction, and it can go broke and then sit idle for the rest of the game.",
         elo: 2033,
         net: None,
     },
@@ -174,7 +174,7 @@ pub const OPPONENTS: [OpponentInfo; 16] = [
     OpponentInfo {
         id: consortium::ID,
         name: "Banker",
-        description: "The last net of the population study (Consortium in the reports and on the ladder), a best response trained against the strongest nets before it. It plays the Bank: it starts about ten Bank auctions a game, for container lots and cash lots, and it borrows. It builds no factory or warehouse and lists its own containers in the top lots, at the highest prices, but it still buys from opponents (about 18 containers a game at a table of scripted players). It plays the action it rates best and never repeats itself in an identical position. About 100 ELO above Magnate when they share a table.",
+        description: "A net trained as a best response to the strongest opponents. It plays the Bank: it starts about ten Bank auctions a game, for container lots and cash lots, and it borrows. It builds no factory or warehouse and lists its own containers in the top lots, at the highest prices, but it still buys from opponents. It plays the action it rates best and never repeats itself in an identical position.",
         elo: 2378,
         net: Some(consortium::NET),
     },

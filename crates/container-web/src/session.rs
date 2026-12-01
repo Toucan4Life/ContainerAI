@@ -102,6 +102,7 @@ impl Session {
             pending: None,
             history: Vec::new(),
         };
+        session.sync_pick_order();
         let first = session.game.state.first_player;
         session.say(Some(first), format!("{} goes first", session.seats[first].name), Vec::new());
         Ok(session)
@@ -117,6 +118,16 @@ impl Session {
                 p.entry = p.entry.saturating_sub(1);
             }
         }
+    }
+
+    /// The human picks containers in any order; the bots keep the engine's fixed order.
+    fn sync_pick_order(&mut self) {
+        self.game.free_order = !self.current_is_bot();
+    }
+
+    #[cfg(test)]
+    pub(crate) fn game_mut(&mut self) -> &mut Game {
+        &mut self.game
     }
 
     pub fn is_over(&self) -> bool {
@@ -163,7 +174,17 @@ impl Session {
         view["canStepBack"] = json!(
             self.history
                 .last()
-                .is_some_and(|u| matches!(u.game.phase, Phase::Arrange(_)))
+                .is_some_and(|u| {
+                    matches!(
+                        u.game.phase,
+                        Phase::Arrange(_)
+                            | Phase::Produce(_)
+                            | Phase::Buy(_)
+                            | Phase::Load(_)
+                            | Phase::Seize(_)
+                            | Phase::BankBid(_)
+                    )
+                })
         );
         view["canUndo"] = json!(!self.history.is_empty());
         view["gameOver"] = json!(self.is_over());
@@ -220,7 +241,7 @@ impl Session {
         Ok(())
     }
 
-    /// Takes back just the last single step (a container placement).
+    /// Takes back just the last single step (a container pick or placement).
     pub fn step_back(&mut self) -> Result<(), String> {
         let u = self.history.pop().ok_or("nothing to undo")?;
         self.game = u.game;
@@ -297,6 +318,7 @@ impl Session {
             self.turns += 1;
         }
         self.log_won_auctions(&before);
+        self.sync_pick_order();
         Ok(())
     }
 
